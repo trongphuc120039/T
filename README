@@ -1,0 +1,1554 @@
+--[[
+    TPHUC NO1 v10 — Blox Fruits Suite
+    Chức năng: Auto Farm, Boss Farm (Katakuri/Xương), PVP Aimbot,
+    Fruit Auto, Auto Level 3000, Race V2/V3/V4, Noclip, Teleport.
+    Loading screen tiếng Anh ở đầu script.
+--]]
+
+local Players      = game:GetService("Players")
+local Workspace    = game:GetService("Workspace")
+local RunService   = game:GetService("RunService")
+local UserInput    = game:GetService("UserInputService")
+local CoreGui      = game:GetService("CoreGui")
+local Replicated   = game:GetService("ReplicatedStorage")
+local VIM          = game:GetService("VirtualInputManager")
+local LocalPlayer  = Players.LocalPlayer
+
+local NAME = "Tphuc no1"
+repeat task.wait() until game:IsLoaded()
+
+-- ==========================================================
+-- LOADING SCREEN
+-- ==========================================================
+local function showLoadingScreen()
+    local sg = Instance.new("ScreenGui")
+    sg.Name = "TphucNo1_Loading"
+    sg.IgnoreGuiInset = true
+    sg.DisplayOrder = 9999
+    sg.ResetOnSpawn = false
+    sg.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+    sg.Parent = (gethui and gethui()) or CoreGui or LocalPlayer:WaitForChild("PlayerGui")
+
+    local bg = Instance.new("Frame", sg)
+    bg.Size = UDim2.new(1, 0, 1, 0)
+    bg.BackgroundColor3 = Color3.fromRGB(12, 14, 20)
+    bg.BorderSizePixel = 0
+
+    local grad = Instance.new("UIGradient", bg)
+    grad.Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0,   Color3.fromRGB(20, 24, 36)),
+        ColorSequenceKeypoint.new(0.5, Color3.fromRGB(10, 12, 18)),
+        ColorSequenceKeypoint.new(1,   Color3.fromRGB(20, 24, 36)),
+    })
+    grad.Rotation = 45
+
+    local center = Instance.new("Frame", bg)
+    center.Size = UDim2.new(0, 420, 0, 220)
+    center.Position = UDim2.new(0.5, -210, 0.5, -110)
+    center.BackgroundTransparency = 1
+
+    local logo = Instance.new("TextLabel", center)
+    logo.Size = UDim2.new(1, 0, 0, 60)
+    logo.BackgroundTransparency = 1
+    logo.Text = "🎮 TPHUC NO1"
+    logo.TextColor3 = Color3.fromRGB(245, 175, 45)
+    logo.Font = Enum.Font.GothamBlack
+    logo.TextSize = 42
+
+    local ver = Instance.new("TextLabel", center)
+    ver.Size = UDim2.new(1, 0, 0, 20)
+    ver.Position = UDim2.new(0, 0, 0, 65)
+    ver.BackgroundTransparency = 1
+    ver.Text = "v10 • Blox Fruits Suite"
+    ver.TextColor3 = Color3.fromRGB(170, 175, 190)
+    ver.Font = Enum.Font.Gotham
+    ver.TextSize = 14
+
+    local barBg = Instance.new("Frame", center)
+    barBg.Size = UDim2.new(1, -40, 0, 8)
+    barBg.Position = UDim2.new(0, 20, 0, 130)
+    barBg.BackgroundColor3 = Color3.fromRGB(30, 34, 48)
+    barBg.BorderSizePixel = 0
+    Instance.new("UICorner", barBg).CornerRadius = UDim.new(0, 4)
+
+    local barFill = Instance.new("Frame", barBg)
+    barFill.Size = UDim2.new(0, 0, 1, 0)
+    barFill.BackgroundColor3 = Color3.fromRGB(245, 175, 45)
+    barFill.BorderSizePixel = 0
+    Instance.new("UICorner", barFill).CornerRadius = UDim.new(0, 4)
+
+    local status = Instance.new("TextLabel", center)
+    status.Size = UDim2.new(1, -100, 0, 20)
+    status.Position = UDim2.new(0, 20, 0, 150)
+    status.BackgroundTransparency = 1
+    status.Text = "Initializing..."
+    status.TextColor3 = Color3.fromRGB(200, 200, 200)
+    status.Font = Enum.Font.Gotham
+    status.TextSize = 12
+    status.TextXAlignment = Enum.TextXAlignment.Left
+
+    local pct = Instance.new("TextLabel", center)
+    pct.Size = UDim2.new(0, 60, 0, 20)
+    pct.Position = UDim2.new(1, -80, 0, 150)
+    pct.BackgroundTransparency = 1
+    pct.Text = "0%"
+    pct.TextColor3 = Color3.fromRGB(245, 175, 45)
+    pct.Font = Enum.Font.GothamBold
+    pct.TextSize = 12
+    pct.TextXAlignment = Enum.TextXAlignment.Right
+
+    local spinner = Instance.new("ImageLabel", center)
+    spinner.Size = UDim2.new(0, 28, 0, 28)
+    spinner.Position = UDim2.new(0.5, -14, 0, 185)
+    spinner.BackgroundTransparency = 1
+    spinner.Image = "rbxassetid://4965945816"
+    spinner.ImageColor3 = Color3.fromRGB(245, 175, 45)
+
+    local spinConn
+    spinConn = RunService.RenderStepped:Connect(function(dt)
+        spinner.Rotation = (spinner.Rotation + dt * 360) % 360
+    end)
+
+    local function setProgress(p, text)
+        pcall(function()
+            barFill:TweenSize(UDim2.new(p / 100, 0, 1, 0),
+                Enum.EasingDirection.Out, Enum.EasingStyle.Quad, 0.3, true)
+            pct.Text = tostring(p) .. "%"
+            if text then status.Text = text end
+        end)
+    end
+
+    local function close()
+        if spinConn then spinConn:Disconnect() end
+        local fade = 0
+        local fconn
+        fconn = RunService.RenderStepped:Connect(function(dt)
+            fade = math.min(fade + dt * 2.5, 1)
+            bg.BackgroundTransparency = fade
+            center.BackgroundTransparency = fade
+            if fade >= 1 then
+                if fconn then fconn:Disconnect() end
+                sg:Destroy()
+            end
+        end)
+    end
+
+    return { setProgress = setProgress, close = close, gui = sg }
+end
+
+local loading = showLoadingScreen()
+task.spawn(function()
+    local steps = {
+        { p = 10,  t = "Initializing State...",      w = 0.15 },
+        { p = 25,  t = "Registering Enemy Cache...", w = 0.15 },
+        { p = 40,  t = "Connecting Remotes...",      w = 0.15 },
+        { p = 55,  t = "Registering Loops...",       w = 0.15 },
+        { p = 75,  t = "Building Interface...",      w = 0.40 },
+        { p = 90,  t = "Finalizing Hooks...",        w = 0.25 },
+        { p = 100, t = "Ready!",                     w = 0.35 },
+    }
+    for _, s in ipairs(steps) do
+        loading.setProgress(s.p, s.t)
+        task.wait(s.w)
+    end
+    task.wait(0.15)
+    loading.close()
+end)
+
+-- ==========================================================
+-- STATE
+-- ==========================================================
+local State = {
+    AutoFarm         = false,
+    AutoAttack       = true,
+    AutoSkills       = false,
+    ESP              = false,
+    AutoNearbyFarm   = false,
+    NearbyRadius     = 250,
+    BossFarm = {
+        Enabled    = false,
+        Target     = "Katakuri",
+        AutoSkills = true,
+        _lastCheck = 0,
+        _bossModel = nil,
+        _bossDead  = false,
+    },
+    PVP = {
+        Enabled = false, AutoSkills = true, SnapCamera = true,
+        SnapToTarget = true, Distance = 80, SkillRange = 45,
+        TeamCheck = true, TargetMode = "Nearest",
+        _target = nil, _lastSkill = 0, _lastAttack = 0, _highlight = nil,
+    },
+    AutoCollectFruit   = false,
+    AutoBuyRandomFruit = false,
+    FruitESP           = false,
+    AutoLevel3000      = false,
+    AutoRaceV2         = false,
+    AutoRaceV3         = false,
+    AutoRaceV4         = false,
+    _raceCheckTimer    = 0,
+    AutoStats          = false,
+    Noclip             = false,
+    Speed              = 16,
+    Jump               = 50,
+    AutoRejoin         = false,
+    BlackScreen        = false,
+    Radius             = 150,
+    Cooldown           = 0.15,
+    SkillCooldown      = 0.25,
+    _lastAttack        = 0,
+    _lastSkill         = 0,
+    _skillIndex        = 0,
+    _lastFruitScan     = 0,
+    _lastQuestCheck    = 0,
+    _lastBuyCheck      = 0,
+    _espParts          = {},
+    _fruitEspParts     = {},
+    _enemies           = {},
+    _connections       = {},
+    _currentQuest      = nil,
+    _advanced          = false,
+}
+
+local function addConn(c) table.insert(State._connections, c); return c end
+
+-- ==========================================================
+-- HELPERS
+-- ==========================================================
+local function getChar()
+    local c = LocalPlayer.Character
+    if not c then return end
+    return c:FindFirstChild("HumanoidRootPart"), c:FindFirstChildOfClass("Humanoid")
+end
+
+local function getPlayerHRP(p)
+    local c = p and p.Character
+    if not c then return end
+    return c:FindFirstChild("HumanoidRootPart"), c:FindFirstChildOfClass("Humanoid")
+end
+
+local function pressKey(keyCode)
+    pcall(function()
+        VIM:SendKeyEvent(true, keyCode, false, game)
+        task.wait(0.05)
+        VIM:SendKeyEvent(false, keyCode, false, game)
+    end)
+end
+
+local SKILL_KEYS = { Enum.KeyCode.Z, Enum.KeyCode.X, Enum.KeyCode.C, Enum.KeyCode.V, Enum.KeyCode.F }
+
+local function getNetRemotes()
+    local ok, net = pcall(function()
+        return Replicated:WaitForChild("Modules", 2):WaitForChild("Net", 2)
+    end)
+    if not ok or not net then return end
+    local ra = net:FindFirstChild("RE/RegisterAttack") or net:FindFirstChild("RegisterAttack")
+    local rh = net:FindFirstChild("RE/RegisterHit") or net:FindFirstChild("RegisterHit")
+    return ra, rh
+end
+
+local function tryAttack(enemy)
+    local char = LocalPlayer.Character
+    if not char then return end
+    local ra, rh = getNetRemotes()
+    if ra and rh and enemy then
+        local ehrp = enemy:FindFirstChild("HumanoidRootPart")
+        if ehrp then
+            pcall(function()
+                ra:FireServer(State.Cooldown)
+                rh:FireServer(ehrp, {enemy})
+            end)
+            return
+        end
+    end
+    local tool = char:FindFirstChildOfClass("Tool")
+    if tool then pcall(function() tool:Activate() end) return end
+    if mouse1click then pcall(function() mouse1click() end) end
+end
+
+local function equipFirstTool()
+    local char = LocalPlayer.Character
+    if not char then return end
+    if char:FindFirstChildOfClass("Tool") then return end
+    local bp = LocalPlayer:FindFirstChild("Backpack")
+    local first = bp and bp:FindFirstChildOfClass("Tool")
+    if first then pcall(function() char.Humanoid:EquipTool(first) end) end
+end
+
+local function castSkillRotation()
+    equipFirstTool()
+    State._skillIndex = State._skillIndex % #SKILL_KEYS + 1
+    pressKey(SKILL_KEYS[State._skillIndex])
+end
+
+-- ==========================================================
+-- ENEMY CACHE
+-- ==========================================================
+local function registerEnemy(model)
+    if model:IsA("Model") and model ~= LocalPlayer.Character then
+        local hum = model:FindFirstChildOfClass("Humanoid")
+        local hrp = model:FindFirstChild("HumanoidRootPart")
+        if hum and hrp then State._enemies[model] = true end
+    end
+end
+for _, v in ipairs(Workspace:GetChildren()) do registerEnemy(v) end
+addConn(Workspace.ChildAdded:Connect(registerEnemy))
+addConn(Workspace.ChildRemoved:Connect(function(m) State._enemies[m] = nil end))
+
+local function getNearbyEnemiesList(radius)
+    local root = getChar()
+    if not root then return {} end
+    local list = {}
+    for model in pairs(State._enemies) do
+        local hum = model:FindFirstChildOfClass("Humanoid")
+        local hrp = model:FindFirstChild("HumanoidRootPart")
+        if hum and hrp and hum.Health > 0 then
+            local d = (root.Position - hrp.Position).Magnitude
+            if d <= radius then
+                table.insert(list, { model = model, dist = d })
+            end
+        end
+    end
+    table.sort(list, function(a, b) return a.dist < b.dist end)
+    return list
+end
+
+-- ==========================================================
+-- FRUIT HELPERS
+-- ==========================================================
+local function isFruitObject(obj)
+    if not obj or not obj.Parent then return false end
+    local n = obj.Name:lower()
+    if n:find("fruit") and not n:find("fruitdealer")
+       and not n:find("fruitnotifier") then
+        return true
+    end
+    return false
+end
+
+local function findNearestFruit(maxDist)
+    local root = getChar()
+    if not root then return end
+    local best, bestDist = nil, maxDist or 500
+    for _, obj in ipairs(Workspace:GetDescendants()) do
+        if obj:IsA("BasePart") and isFruitObject(obj) then
+            local d = (root.Position - obj.Position).Magnitude
+            if d < bestDist then bestDist, best = d, obj end
+        end
+    end
+    return best
+end
+
+local function collectFruit(fruitPart)
+    if not fruitPart or not fruitPart.Parent then return end
+    local root = getChar()
+    if not root then return end
+    pcall(function() root.CFrame = fruitPart.CFrame * CFrame.new(0, 2, 0) end)
+    task.wait(0.3)
+    local prompt = fruitPart:FindFirstChildWhichIsA("ProximityPrompt")
+        or fruitPart.Parent:FindFirstChildWhichIsA("ProximityPrompt")
+    if prompt then pcall(function() fireproximityprompt(prompt) end) end
+end
+
+local function findFruitDealer()
+    for _, obj in ipairs(Workspace:GetDescendants()) do
+        if obj:IsA("Model") then
+            local n = obj.Name:lower()
+            if n:find("blox fruit dealer") or n:find("fruit dealer")
+               or n:find("cousin") then
+                local hrp = obj:FindFirstChild("HumanoidRootPart")
+                if hrp then return obj, hrp end
+            end
+        end
+    end
+end
+
+local function buyRandomFruit()
+    local dealer, hrp = findFruitDealer()
+    if not dealer or not hrp then return end
+    local root = getChar()
+    if not root then return end
+    pcall(function() root.CFrame = hrp.CFrame * CFrame.new(0, 0, 3) end)
+    task.wait(0.4)
+    local prompt = hrp:FindFirstChildWhichIsA("ProximityPrompt")
+        or dealer:FindFirstChildWhichIsA("ProximityPrompt")
+    if prompt then
+        pcall(function() fireproximityprompt(prompt) end)
+        task.wait(0.3)
+    end
+    local net = Replicated:FindFirstChild("Modules")
+        and Replicated.Modules:FindFirstChild("Net")
+    if net then
+        local buyRemote = net:FindFirstChild("RE/BuyRandomFruit")
+            or net:FindFirstChild("BuyRandomFruit")
+            or net:FindFirstChild("RE/PurchaseRandomFruit")
+        if buyRemote then pcall(function() buyRemote:FireServer() end) end
+    end
+end
+
+-- ==========================================================
+-- QUEST HELPERS
+-- ==========================================================
+local function findQuestNPC()
+    for _, obj in ipairs(Workspace:GetDescendants()) do
+        if obj:IsA("Model") then
+            local n = obj.Name:lower()
+            if n:find("quest") or n:find("mission") then
+                local hrp = obj:FindFirstChild("HumanoidRootPart")
+                if hrp then return obj, hrp end
+            end
+        end
+    end
+end
+
+local function takeQuest()
+    local npc, hrp = findQuestNPC()
+    if not npc or not hrp then return false end
+    local root = getChar()
+    if not root then return false end
+    pcall(function() root.CFrame = hrp.CFrame * CFrame.new(0, 0, 3) end)
+    task.wait(0.4)
+    local prompt = hrp:FindFirstChildWhichIsA("ProximityPrompt")
+        or npc:FindFirstChildWhichIsA("ProximityPrompt")
+    if prompt then
+        pcall(function() fireproximityprompt(prompt) end)
+        task.wait(0.2)
+        State._currentQuest = npc
+        return true
+    end
+    return false
+end
+
+-- ==========================================================
+-- BOSS CONFIG
+-- ==========================================================
+local BOSS_CONFIG = {
+    Katakuri = {
+        display  = "Katakuri",
+        keywords = { "katakuri" },
+    },
+    Xuong = {
+        display  = "Xương (Soul Reaper)",
+        keywords = { "soulreaper", "soul reaper", "soul_reaper", "reaper", "skeleton" },
+    },
+}
+
+local function isBossModel(model)
+    if not model or not model.Parent then return false end
+    if model == LocalPlayer.Character then return false end
+    if Players:GetPlayerFromCharacter(model) then return false end
+    return true
+end
+
+local function findBoss(key)
+    local cfg = BOSS_CONFIG[key]
+    if not cfg then return nil end
+    for _, obj in ipairs(Workspace:GetDescendants()) do
+        if obj:IsA("Model") and isBossModel(obj) then
+            local n = obj.Name:lower()
+            for _, kw in ipairs(cfg.keywords) do
+                if n:find(kw) then
+                    local hum = obj:FindFirstChildOfClass("Humanoid")
+                    local hrp = obj:FindFirstChild("HumanoidRootPart")
+                    if hum and hrp and hum.Health > 0 then
+                        return obj, hum, hrp
+                    end
+                end
+            end
+        end
+    end
+end
+
+-- ==========================================================
+-- RACE MODULE
+-- ==========================================================
+local Race = {}
+
+function Race.getCurrentRace()
+    local p = LocalPlayer
+    if p:FindFirstChild("Race") then return tostring(p.Race.Value) end
+    return "Human"
+end
+
+function Race.getRaceVersion()
+    local p = LocalPlayer
+    if p:FindFirstChild("RaceVersion") then return tostring(p.RaceVersion.Value) end
+    return "V1"
+end
+
+function Race.hasV2()
+    local v = Race.getRaceVersion()
+    return v == "V2" or v == "V3" or v == "V4"
+end
+
+function Race.hasV3()
+    local v = Race.getRaceVersion()
+    return v == "V3" or v == "V4"
+end
+
+function Race.hasV4()
+    return Race.getRaceVersion() == "V4"
+end
+
+local function findRaceNPC(npcName)
+    for _, obj in ipairs(Workspace:GetDescendants()) do
+        if obj:IsA("Model") and obj:FindFirstChild("HumanoidRootPart") then
+            local n = obj.Name:lower()
+            if n:find(npcName:lower()) then return obj end
+            local nd = obj:FindFirstChild("NameDisplay")
+            if nd then
+                local nameVal = nd:FindFirstChild("Name")
+                if nameVal and tostring(nameVal.Text):lower():find(npcName:lower()) then
+                    return obj
+                end
+            end
+        end
+    end
+end
+
+local function teleportToNPC(npcName)
+    local npc = findRaceNPC(npcName)
+    if not npc then return false end
+    local hrp = npc:FindFirstChild("HumanoidRootPart")
+    if not hrp then return false end
+    local root = getChar()
+    if root then
+        pcall(function() root.CFrame = hrp.CFrame * CFrame.new(0, 3, 5) end)
+        return true
+    end
+    return false
+end
+
+local function interactWithNPC()
+    pressKey(Enum.KeyCode.E)
+    task.wait(0.3)
+end
+
+function Race.autoV2()
+    if Race.hasV2() then return true, "Already have Race V2" end
+    local level = LocalPlayer:FindFirstChild("Level") and LocalPlayer.Level.Value or 0
+    if level < 850 then
+        return false, "Need level 850+ (current: " .. level .. ")"
+    end
+    if not teleportToNPC("Alchemist") then
+        return false, "Alchemist not found (need Sea 2)"
+    end
+    task.wait(0.5)
+    interactWithNPC()
+    State.AutoFarm = true
+    task.wait(30)
+    State.AutoFarm = false
+    teleportToNPC("Alchemist")
+    task.wait(0.5)
+    interactWithNPC()
+    return true, "Flower Quest done — check Alchemist NPC"
+end
+
+function Race.autoV3()
+    if Race.hasV3() then return true, "Already have Race V3" end
+    if not Race.hasV2() then return false, "Need Race V2 first" end
+    local level = LocalPlayer:FindFirstChild("Level") and LocalPlayer.Level.Value or 0
+    if level < 1000 then
+        return false, "Need level 1000+ (current: " .. level .. ")"
+    end
+    if not teleportToNPC("Arowe") then
+        return false, "Arowe not found (need Sea 2)"
+    end
+    task.wait(0.5)
+    interactWithNPC()
+    State.AutoFarm = true
+    task.wait(30)
+    State.AutoFarm = false
+    teleportToNPC("Arowe")
+    task.wait(0.5)
+    interactWithNPC()
+    return true, "V3 quest done — check Arowe NPC"
+end
+
+function Race.autoV4()
+    if Race.hasV4() then return true, "Already have Race V4" end
+    if not Race.hasV3() then return false, "Need Race V3 first" end
+    local root = getChar()
+    if root then
+        pcall(function() root.CFrame = CFrame.new(-20000, 100, -10000) end)
+        task.wait(1)
+        return true, "Teleported to Temple of Time. Trial must be done manually."
+    end
+    return false, "Cannot teleport"
+end
+
+-- ==========================================================
+-- LOOPS: AUTO FARM QUÁI GẦN
+-- ==========================================================
+addConn(RunService.Heartbeat:Connect(function()
+    if not State.AutoNearbyFarm then return end
+    if State.PVP.Enabled or State.BossFarm.Enabled then return end
+
+    local root, hum = getChar()
+    if not root or not hum or hum.Health <= 0 then return end
+
+    local enemies = getNearbyEnemiesList(State.NearbyRadius)
+    if #enemies == 0 then return end
+
+    local target = enemies[1].model
+    local ehrp = target:FindFirstChild("HumanoidRootPart")
+    if not ehrp then return end
+
+    pcall(function() root.CFrame = ehrp.CFrame * CFrame.new(0, 3, 0) end)
+
+    if tick() - State._lastAttack >= State.Cooldown then
+        State._lastAttack = tick()
+        tryAttack(target)
+    end
+
+    if tick() - State._lastSkill >= State.SkillCooldown then
+        State._lastSkill = tick()
+        castSkillRotation()
+    end
+end))
+
+-- ==========================================================
+-- LOOPS: BOSS FARM
+-- ==========================================================
+addConn(RunService.Heartbeat:Connect(function()
+    if not State.BossFarm.Enabled then return end
+    if tick() - State.BossFarm._lastCheck < 0.5 then return end
+    State.BossFarm._lastCheck = tick()
+
+    local boss, hum, hrp = findBoss(State.BossFarm.Target)
+    if not boss then
+        State.BossFarm._bossDead = true
+        State.BossFarm._bossModel = nil
+        return
+    end
+    State.BossFarm._bossDead = false
+    State.BossFarm._bossModel = boss
+
+    local root, myHum = getChar()
+    if not root or not myHum or myHum.Health <= 0 then return end
+
+    if (root.Position - hrp.Position).Magnitude > 8 then
+        pcall(function() root.CFrame = hrp.CFrame * CFrame.new(0, 3, 6) end)
+    end
+
+    if tick() - State._lastAttack >= State.Cooldown then
+        State._lastAttack = tick()
+        tryAttack(boss)
+    end
+
+    if State.BossFarm.AutoSkills
+    and tick() - State._lastSkill >= State.SkillCooldown then
+        State._lastSkill = tick()
+        castSkillRotation()
+    end
+end))
+
+-- ==========================================================
+-- PVP AIMBOT
+-- ==========================================================
+local function isEnemyPlayer(p)
+    if p == LocalPlayer or not p.Character then return false end
+    if State.PVP.TeamCheck then
+        local mt, tt = LocalPlayer.Team, p.Team
+        if mt and tt and tostring(mt):lower() == tostring(tt):lower() then
+            return false
+        end
+        local a1 = LocalPlayer:GetAttribute("Team")
+        local a2 = p:GetAttribute("Team")
+        if a1 and a2 and a1 == a2 then return false end
+    end
+    local hum = p.Character:FindFirstChildOfClass("Humanoid")
+    return hum and hum.Health > 0
+end
+
+local function findPVPTarget()
+    local root = getChar()
+    if not root then return end
+    local mode = State.PVP.TargetMode
+
+    if mode == "Mouse" then
+        local mouse = UserInput:GetMouseLocation()
+        local best, bestDist = nil, math.huge
+        for _, p in ipairs(Players:GetPlayers()) do
+            if isEnemyPlayer(p) then
+                local hrp = getPlayerHRP(p)
+                if hrp then
+                    local sp, on = Workspace.CurrentCamera:WorldToScreenPoint(hrp.Position)
+                    if on then
+                        local d = (Vector2.new(sp.X, sp.Y) - mouse).Magnitude
+                        if d < bestDist then bestDist, best = d, p end
+                    end
+                end
+            end
+        end
+        return best
+    end
+
+    local best, bestVal = nil, (mode == "LowestHP") and math.huge or State.PVP.Distance
+    for _, p in ipairs(Players:GetPlayers()) do
+        if isEnemyPlayer(p) then
+            local hrp, hum = getPlayerHRP(p)
+            if hrp and hum then
+                if mode == "LowestHP" then
+                    if hum.Health < bestVal
+                    and (root.Position - hrp.Position).Magnitude <= State.PVP.Distance then
+                        bestVal, best = hum.Health, p
+                    end
+                else
+                    local d = (root.Position - hrp.Position).Magnitude
+                    if d < bestVal then bestVal, best = d, p end
+                end
+            end
+        end
+    end
+    return best
+end
+
+local function clearTargetIndicator()
+    if State.PVP._highlight then
+        State.PVP._highlight:Destroy()
+        State.PVP._highlight = nil
+    end
+end
+
+local function setTargetIndicator(target)
+    clearTargetIndicator()
+    if not target or not target.Character then return end
+    local hrp = target.Character:FindFirstChild("HumanoidRootPart")
+    if not hrp then return end
+    local hl = Instance.new("Highlight")
+    hl.Name = "TphucPVP"
+    hl.FillColor = Color3.fromRGB(255, 60, 60)
+    hl.OutlineColor = Color3.fromRGB(255, 255, 255)
+    hl.FillTransparency = 0.6
+    hl.Adornee = target.Character
+    hl.Parent = target.Character
+    State.PVP._highlight = hl
+end
+
+local function aimCameraAt(target)
+    local hrp = getPlayerHRP(target)
+    if not hrp then return end
+    local cam = Workspace.CurrentCamera
+    if cam then
+        pcall(function() cam.CFrame = CFrame.lookAt(cam.CFrame.Position, hrp.Position) end)
+    end
+end
+
+local function snapToTarget(target)
+    local hrp = getPlayerHRP(target)
+    local root = getChar()
+    if hrp and root then
+        pcall(function() root.CFrame = hrp.CFrame * CFrame.new(0, 3, 5) end)
+    end
+end
+
+local function pvpCastSkills(target)
+    if tick() - State.PVP._lastSkill < State.SkillCooldown then return end
+    State.PVP._lastSkill = tick()
+    local root = getChar()
+    local hrp = getPlayerHRP(target)
+    if not root or not hrp then return end
+    if (root.Position - hrp.Position).Magnitude > State.PVP.SkillRange then return end
+    castSkillRotation()
+end
+
+addConn(RunService.Heartbeat:Connect(function()
+    if not State.PVP.Enabled then
+        if State.PVP._target then
+            clearTargetIndicator()
+            State.PVP._target = nil
+        end
+        return
+    end
+    local target = findPVPTarget()
+    if not target then
+        clearTargetIndicator()
+        State.PVP._target = nil
+        return
+    end
+    if State.PVP._target ~= target then
+        State.PVP._target = target
+        setTargetIndicator(target)
+    end
+    local hrp = getPlayerHRP(target)
+    if not hrp then return end
+    if State.PVP.SnapToTarget then snapToTarget(target) end
+    if State.PVP.SnapCamera then aimCameraAt(target) end
+    if State.PVP.AutoAttack
+    and tick() - State.PVP._lastAttack >= State.Cooldown then
+        State.PVP._lastAttack = tick()
+        if target.Character then tryAttack(target.Character) end
+    end
+    if State.PVP.AutoSkills then pvpCastSkills(target) end
+end))
+
+-- ==========================================================
+-- AUTO FARM (NPC cũ)
+-- ==========================================================
+addConn(RunService.Heartbeat:Connect(function()
+    if not State.AutoFarm then return end
+    if State.PVP.Enabled or State.BossFarm.Enabled or State.AutoNearbyFarm then return end
+    local root, hum = getChar()
+    if not root or not hum or hum.Health <= 0 then return end
+    local enemy = nil
+    local best = State.Radius
+    for model in pairs(State._enemies) do
+        local h = model:FindFirstChildOfClass("Humanoid")
+        local hrp = model:FindFirstChild("HumanoidRootPart")
+        if h and hrp and h.Health > 0 then
+            local d = (root.Position - hrp.Position).Magnitude
+            if d < best then best, enemy = d, model end
+        end
+    end
+    if not enemy then return end
+    local ehrp = enemy:FindFirstChild("HumanoidRootPart")
+    if not ehrp then return end
+    pcall(function() root.CFrame = ehrp.CFrame * CFrame.new(0, 3, 0) end)
+    if State.AutoAttack and tick() - State._lastAttack >= State.Cooldown then
+        State._lastAttack = tick()
+        tryAttack(enemy)
+    end
+end))
+
+-- ==========================================================
+-- AUTO SKILL (NPC cũ)
+-- ==========================================================
+addConn(RunService.Heartbeat:Connect(function()
+    if not State.AutoSkills then return end
+    if State.PVP.Enabled or State.BossFarm.Enabled or State.AutoNearbyFarm then return end
+    if tick() - State._lastSkill < State.SkillCooldown then return end
+    State._lastSkill = tick()
+    castSkillRotation()
+end))
+
+-- ==========================================================
+-- ESP
+-- ==========================================================
+local function createESP(part)
+    local box = Instance.new("BoxHandleAdornment")
+    box.Name = "TphucESP"
+    box.Size = part.Size
+    box.Color3 = Color3.fromRGB(255, 60, 60)
+    box.Transparency = 0.4
+    box.AlwaysOnTop = true
+    box.Adornee = part
+    box.ZIndex = 5
+    box.Parent = part
+    State._espParts[part] = box
+end
+
+local function toggleESP(on)
+    State.ESP = on
+    if not on then
+        for _, box in pairs(State._espParts) do box:Destroy() end
+        State._espParts = {}
+        return
+    end
+    for model in pairs(State._enemies) do
+        local hrp = model:FindFirstChild("HumanoidRootPart")
+        local hum = model:FindFirstChildOfClass("Humanoid")
+        if hrp and hum and hum.Health > 0 then createESP(hrp) end
+    end
+end
+
+addConn(Workspace.ChildAdded:Connect(function(v)
+    if State.ESP and v:IsA("Model") and v ~= LocalPlayer.Character then
+        local hrp = v:FindFirstChild("HumanoidRootPart")
+        if hrp then createESP(hrp) end
+    end
+end))
+
+-- ==========================================================
+-- FRUIT ESP
+-- ==========================================================
+local function toggleFruitESP(on)
+    State.FruitESP = on
+    if not on then
+        for _, box in pairs(State._fruitEspParts) do
+            if box then box:Destroy() end
+        end
+        State._fruitEspParts = {}
+        return
+    end
+    for _, obj in ipairs(Workspace:GetDescendants()) do
+        if obj:IsA("BasePart") and isFruitObject(obj) then
+            local box = Instance.new("BoxHandleAdornment")
+            box.Name = "TphucFruitESP"
+            box.Size = obj.Size
+            box.Color3 = Color3.fromRGB(255, 200, 60)
+            box.Transparency = 0.3
+            box.AlwaysOnTop = true
+            box.Adornee = obj
+            box.ZIndex = 6
+            box.Parent = obj
+            State._fruitEspParts[obj] = box
+        end
+    end
+end
+
+Workspace.ChildAdded:Connect(function(v)
+    if State.FruitESP and v:IsA("BasePart") and isFruitObject(v) then
+        local box = Instance.new("BoxHandleAdornment")
+        box.Name = "TphucFruitESP"
+        box.Size = v.Size
+        box.Color3 = Color3.fromRGB(255, 200, 60)
+        box.Transparency = 0.3
+        box.AlwaysOnTop = true
+        box.Adornee = v
+        box.ZIndex = 6
+        box.Parent = v
+        State._fruitEspParts[v] = box
+    end
+end)
+
+-- ==========================================================
+-- NOCLIP / SPEED / TELEPORT
+-- ==========================================================
+local function applySpeedJump()
+    local _, hum = getChar()
+    if hum then
+        hum.WalkSpeed = State.Speed
+        hum.JumpPower = State.Jump
+    end
+end
+
+addConn(RunService.Stepped:Connect(function()
+    if not State.Noclip then return end
+    local char = LocalPlayer.Character
+    if not char then return end
+    for _, part in ipairs(char:GetDescendants()) do
+        if part:IsA("BasePart") then part.CanCollide = false end
+    end
+end))
+
+local function teleportTo(x, y, z)
+    local root = getChar()
+    if root then pcall(function() root.CFrame = CFrame.new(x, y, z) end) end
+end
+
+-- ==========================================================
+-- BLACK SCREEN / AUTO REJOIN
+-- ==========================================================
+local blackGui
+local function toggleBlackScreen(on)
+    State.BlackScreen = on
+    if on then
+        if not blackGui then
+            blackGui = Instance.new("ScreenGui")
+            blackGui.Name = "TphucBlack"
+            blackGui.IgnoreGuiInset = true
+            blackGui.ResetOnSpawn = false
+            blackGui.DisplayOrder = 999
+            blackGui.Parent = (gethui and gethui()) or CoreGui
+            local f = Instance.new("Frame", blackGui)
+            f.Size = UDim2.new(1, 0, 1, 0)
+            f.BackgroundColor3 = Color3.new(0, 0, 0)
+            f.BorderSizePixel = 0
+        end
+    else
+        if blackGui then blackGui:Destroy(); blackGui = nil end
+    end
+end
+
+local function setupAutoRejoin()
+    if State._rejoinConn then return end
+    State._rejoinConn = addConn(LocalPlayer.OnTeleport:Connect(function()
+        task.wait(2)
+        pcall(function()
+            game:GetService("TeleportService"):Teleport(game.PlaceId)
+        end)
+    end))
+end
+
+-- ==========================================================
+-- FRUIT + LEVEL + RACE LOOPS
+-- ==========================================================
+addConn(RunService.Heartbeat:Connect(function()
+    if not State.AutoCollectFruit then return end
+    if tick() - State._lastFruitScan < 0.5 then return end
+    State._lastFruitScan = tick()
+    local fruit = findNearestFruit(500)
+    if fruit then collectFruit(fruit) end
+end))
+
+addConn(RunService.Heartbeat:Connect(function()
+    if not State.AutoBuyRandomFruit then return end
+    if tick() - State._lastBuyCheck < 5 then return end
+    State._lastBuyCheck = tick()
+    pcall(buyRandomFruit)
+end))
+
+addConn(RunService.Heartbeat:Connect(function()
+    if not State.AutoLevel3000 then return end
+    if not State._currentQuest or tick() - State._lastQuestCheck > 30 then
+        State._lastQuestCheck = tick()
+        pcall(takeQuest)
+    end
+    local root, hum = getChar()
+    if not root or not hum or hum.Health <= 0 then return end
+    local list = getNearbyEnemiesList(200)
+    if #list > 0 then
+        local target = list[1].model
+        local ehrp = target:FindFirstChild("HumanoidRootPart")
+        if ehrp then
+            pcall(function() root.CFrame = ehrp.CFrame * CFrame.new(0, 3, 0) end)
+            if tick() - State._lastAttack >= State.Cooldown then
+                State._lastAttack = tick()
+                tryAttack(target)
+            end
+        end
+    else
+        local npc, hrp = findQuestNPC()
+        if hrp and (root.Position - hrp.Position).Magnitude > 300 then
+            pcall(function() root.CFrame = hrp.CFrame * CFrame.new(0, 0, 5) end)
+        end
+    end
+end))
+
+addConn(RunService.Heartbeat:Connect(function()
+    if not State.AutoRaceV2 and not State.AutoRaceV3 and not State.AutoRaceV4 then return end
+    if tick() - State._raceCheckTimer < 5 then return end
+    State._raceCheckTimer = tick()
+
+    if State.AutoRaceV2 then
+        local ok, msg = Race.autoV2()
+        State.AutoRaceV2 = false
+        print("[Tphuc] Race V2: " .. msg)
+    elseif State.AutoRaceV3 then
+        local ok, msg = Race.autoV3()
+        State.AutoRaceV3 = false
+        print("[Tphuc] Race V3: " .. msg)
+    elseif State.AutoRaceV4 then
+        local ok, msg = Race.autoV4()
+        State.AutoRaceV4 = false
+        print("[Tphuc] Race V4: " .. msg)
+    end
+end))
+
+-- ==========================================================
+-- UI
+-- ==========================================================
+local function buildUI()
+    local gui = Instance.new("ScreenGui")
+    gui.Name = "TphucNo1_GUI"
+    gui.ResetOnSpawn = false
+    gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+    gui.Parent = (gethui and gethui()) or CoreGui or LocalPlayer:WaitForChild("PlayerGui")
+
+    local main = Instance.new("Frame")
+    main.Size = UDim2.new(0, 440, 0, 600)
+    main.Position = UDim2.new(0, 20, 0, 20)
+    main.BackgroundColor3 = Color3.fromRGB(24, 26, 36)
+    main.BorderSizePixel = 0
+    main.Parent = gui
+    Instance.new("UICorner", main).CornerRadius = UDim.new(0, 12)
+
+    local titleBar = Instance.new("Frame")
+    titleBar.Size = UDim2.new(1, 0, 0, 44)
+    titleBar.BackgroundColor3 = Color3.fromRGB(32, 34, 48)
+    titleBar.BorderSizePixel = 0
+    titleBar.Parent = main
+    Instance.new("UICorner", titleBar).CornerRadius = UDim.new(0, 12)
+
+    local title = Instance.new("TextLabel")
+    title.Size = UDim2.new(1, -100, 1, 0)
+    title.Position = UDim2.new(0, 12, 0, 0)
+    title.BackgroundTransparency = 1
+    title.Text = "🎮 TPHUC NO1"
+    title.TextColor3 = Color3.fromRGB(245, 175, 45)
+    title.Font = Enum.Font.GothamBold
+    title.TextSize = 17
+    title.TextXAlignment = Enum.TextXAlignment.Left
+    title.Parent = titleBar
+
+    local closeBtn = Instance.new("TextButton")
+    closeBtn.Size = UDim2.new(0, 32, 0, 32)
+    closeBtn.Position = UDim2.new(1, -40, 0, 6)
+    closeBtn.BackgroundColor3 = Color3.fromRGB(200, 60, 60)
+    closeBtn.BorderSizePixel = 0
+    closeBtn.Text = "✕"
+    closeBtn.TextColor3 = Color3.white
+    closeBtn.Font = Enum.Font.GothamBold
+    closeBtn.TextSize = 16
+    closeBtn.Parent = titleBar
+    Instance.new("UICorner", closeBtn).CornerRadius = UDim.new(0, 8)
+
+    local reopenBtn = Instance.new("TextButton")
+    reopenBtn.Size = UDim2.new(0, 50, 0, 50)
+    reopenBtn.Position = UDim2.new(0, 20, 0, 20)
+    reopenBtn.BackgroundColor3 = Color3.fromRGB(245, 175, 45)
+    reopenBtn.BorderSizePixel = 0
+    reopenBtn.Text = "🎮"
+    reopenBtn.TextSize = 22
+    reopenBtn.Font = Enum.Font.GothamBold
+    reopenBtn.TextColor3 = Color3.fromRGB(24, 26, 36)
+    reopenBtn.Parent = gui
+    reopenBtn.Visible = false
+    Instance.new("UICorner", reopenBtn).CornerRadius = UDim.new(0, 10)
+    reopenBtn.MouseButton1Click:Connect(function()
+        main.Visible = true
+        reopenBtn.Visible = false
+    end)
+    closeBtn.MouseButton1Click:Connect(function()
+        main.Visible = false
+        reopenBtn.Visible = true
+    end)
+
+    local modeFrame = Instance.new("Frame")
+    modeFrame.Size = UDim2.new(1, -24, 0, 40)
+    modeFrame.Position = UDim2.new(0, 12, 0, 52)
+    modeFrame.BackgroundColor3 = Color3.fromRGB(32, 34, 48)
+    modeFrame.BorderSizePixel = 0
+    modeFrame.Parent = main
+    Instance.new("UICorner", modeFrame).CornerRadius = UDim.new(0, 10)
+
+    local simpleBtn = Instance.new("TextButton")
+    simpleBtn.Size = UDim2.new(0.5, -6, 1, -8)
+    simpleBtn.Position = UDim2.new(0, 4, 0, 4)
+    simpleBtn.BackgroundColor3 = Color3.fromRGB(52, 211, 153)
+    simpleBtn.BorderSizePixel = 0
+    simpleBtn.Text = "✨ ĐƠN GIẢN"
+    simpleBtn.TextColor3 = Color3.fromRGB(24, 26, 36)
+    simpleBtn.Font = Enum.Font.GothamBold
+    simpleBtn.TextSize = 13
+    simpleBtn.Parent = modeFrame
+    Instance.new("UICorner", simpleBtn).CornerRadius = UDim.new(0, 8)
+
+    local advBtn = Instance.new("TextButton")
+    advBtn.Size = UDim2.new(0.5, -6, 1, -8)
+    advBtn.Position = UDim2.new(0.5, 2, 0, 4)
+    advBtn.BackgroundColor3 = Color3.fromRGB(45, 50, 65)
+    advBtn.BorderSizePixel = 0
+    advBtn.Text = "⚙️ NÂNG CAO"
+    advBtn.TextColor3 = Color3.fromRGB(220, 220, 220)
+    advBtn.Font = Enum.Font.GothamBold
+    advBtn.TextSize = 13
+    advBtn.Parent = modeFrame
+    Instance.new("UICorner", advBtn).CornerRadius = UDim.new(0, 8)
+
+    local simplePage = Instance.new("ScrollingFrame")
+    simplePage.Size = UDim2.new(1, -24, 1, -152)
+    simplePage.Position = UDim2.new(0, 12, 0, 100)
+    simplePage.BackgroundTransparency = 1
+    simplePage.BorderSizePixel = 0
+    simplePage.ScrollBarThickness = 4
+    simplePage.CanvasSize = UDim2.new(0, 0, 0, 0)
+    simplePage.AutomaticCanvasSize = Enum.AutomaticSize.Y
+    simplePage.Parent = main
+    local spLayout = Instance.new("UIListLayout", simplePage)
+    spLayout.Padding = UDim.new(0, 8)
+    spLayout.SortOrder = Enum.SortOrder.LayoutOrder
+
+    local advPage = Instance.new("ScrollingFrame")
+    advPage.Size = UDim2.new(1, -24, 1, -152)
+    advPage.Position = UDim2.new(0, 12, 0, 100)
+    advPage.BackgroundTransparency = 1
+    advPage.BorderSizePixel = 0
+    advPage.ScrollBarThickness = 4
+    advPage.CanvasSize = UDim2.new(0, 0, 0, 0)
+    advPage.AutomaticCanvasSize = Enum.AutomaticSize.Y
+    advPage.Parent = main
+    advPage.Visible = false
+    local apLayout = Instance.new("UIListLayout", advPage)
+    apLayout.Padding = UDim.new(0, 6)
+    apLayout.SortOrder = Enum.SortOrder.LayoutOrder
+
+    local function makeBigBtn(parent, icon, label, desc, isActive, onClick)
+        local btn = Instance.new("TextButton")
+        btn.Size = UDim2.new(1, 0, 0, 68)
+        btn.BackgroundColor3 = isActive and Color3.fromRGB(52, 211, 153) or Color3.fromRGB(40, 44, 58)
+        btn.BorderSizePixel = 0
+        btn.Text = ""
+        btn.AutoButtonColor = false
+        btn.Parent = parent
+        Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 10)
+
+        local iconL = Instance.new("TextLabel", btn)
+        iconL.Size = UDim2.new(0, 40, 1, 0)
+        iconL.Position = UDim2.new(0, 8, 0, 0)
+        iconL.BackgroundTransparency = 1
+        iconL.Text = icon
+        iconL.TextSize = 24
+        iconL.Font = Enum.Font.GothamBold
+        iconL.TextColor3 = Color3.fromRGB(245, 175, 45)
+
+        local titleL = Instance.new("TextLabel", btn)
+        titleL.Size = UDim2.new(1, -120, 0, 26)
+        titleL.Position = UDim2.new(0, 50, 0, 10)
+        titleL.BackgroundTransparency = 1
+        titleL.Text = label
+        titleL.TextColor3 = Color3.fromRGB(240, 240, 240)
+        titleL.Font = Enum.Font.GothamBold
+        titleL.TextSize = 14
+        titleL.TextXAlignment = Enum.TextXAlignment.Left
+
+        local descL = Instance.new("TextLabel", btn)
+        descL.Size = UDim2.new(1, -120, 0, 22)
+        descL.Position = UDim2.new(0, 50, 0, 34)
+        descL.BackgroundTransparency = 1
+        descL.Text = desc
+        descL.TextColor3 = Color3.fromRGB(170, 175, 190)
+        descL.Font = Enum.Font.Gotham
+        descL.TextSize = 11
+        descL.TextXAlignment = Enum.TextXAlignment.Left
+
+        local stateL = Instance.new("TextLabel", btn)
+        stateL.Name = "StateLabel"
+        stateL.Size = UDim2.new(0, 62, 0, 30)
+        stateL.Position = UDim2.new(1, -70, 0.5, -15)
+        stateL.BackgroundColor3 = isActive and Color3.fromRGB(24, 26, 36) or Color3.fromRGB(80, 85, 100)
+        stateL.Text = isActive and "BẬT" or "TẮT"
+        stateL.TextColor3 = isActive and Color3.fromRGB(52, 211, 153) or Color3.fromRGB(200, 200, 200)
+        stateL.Font = Enum.Font.GothamBold
+        stateL.TextSize = 12
+        Instance.new("UICorner", stateL).CornerRadius = UDim.new(0, 6)
+
+        local active = isActive
+        btn.MouseButton1Click:Connect(function()
+            active = not active
+            btn.BackgroundColor3 = active and Color3.fromRGB(52, 211, 153) or Color3.fromRGB(40, 44, 58)
+            stateL.BackgroundColor3 = active and Color3.fromRGB(24, 26, 36) or Color3.fromRGB(80, 85, 100)
+            stateL.Text = active and "BẬT" or "TẮT"
+            stateL.TextColor3 = active and Color3.fromRGB(52, 211, 153) or Color3.fromRGB(200, 200, 200)
+            onClick(active)
+        end)
+    end
+
+    local function makeSmallToggle(parent, text, initial, onChange)
+        local btn = Instance.new("TextButton")
+        btn.Size = UDim2.new(1, 0, 0, 32)
+        btn.BackgroundColor3 = initial and Color3.fromRGB(52, 211, 153) or Color3.fromRGB(45, 50, 65)
+        btn.BorderSizePixel = 0
+        btn.Text = ("%s  •  %s"):format(text, initial and "BẬT" or "TẮT")
+        btn.TextColor3 = Color3.fromRGB(240, 240, 240)
+        btn.Font = Enum.Font.Gotham
+        btn.TextSize = 13
+        btn.Parent = parent
+        Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 6)
+        local active = initial
+        btn.MouseButton1Click:Connect(function()
+            active = not active
+            btn.BackgroundColor3 = active and Color3.fromRGB(52, 211, 153) or Color3.fromRGB(45, 50, 65)
+            btn.Text = ("%s  •  %s"):format(text, active and "BẬT" or "TẮT")
+            onChange(active)
+        end)
+        return btn
+    end
+
+    -- ĐƠN GIẢN
+    local masterBtn = Instance.new("TextButton")
+    masterBtn.Size = UDim2.new(1, 0, 0, 60)
+    masterBtn.BackgroundColor3 = Color3.fromRGB(245, 175, 45)
+    masterBtn.BorderSizePixel = 0
+    masterBtn.Text = "🚀 BẬT TẤT CẢ"
+    masterBtn.TextColor3 = Color3.fromRGB(24, 26, 36)
+    masterBtn.Font = Enum.Font.GothamBold
+    masterBtn.TextSize = 18
+    masterBtn.Parent = simplePage
+    Instance.new("UICorner", masterBtn).CornerRadius = UDim.new(0, 10)
+
+    makeBigBtn(simplePage, "🌾", "Auto Farm", "Tự động đánh quái", State.AutoFarm,
+        function(v) State.AutoFarm = v end)
+    makeBigBtn(simplePage, "🎯", "Auto Farm Quái Gần", "Quét nhiều quái xung quanh (250 studs)",
+        State.AutoNearbyFarm, function(v) State.AutoNearbyFarm = v end)
+    makeBigBtn(simplePage, "👹", "Farm Boss Katakuri", "Tự tìm và đánh Katakuri (Sea 3)",
+        State.BossFarm.Enabled and State.BossFarm.Target == "Katakuri",
+        function(v)
+            State.BossFarm.Enabled = v
+            if v then State.BossFarm.Target = "Katakuri" end
+        end)
+    makeBigBtn(simplePage, "💀", "Farm Boss Xương", "Tự tìm và đánh Soul Reaper",
+        State.BossFarm.Enabled and State.BossFarm.Target == "Xuong",
+        function(v)
+            State.BossFarm.Enabled = v
+            if v then State.BossFarm.Target = "Xuong" end
+        end)
+    makeBigBtn(simplePage, "⚔️", "PVP Aimbot", "Tự động tấn công người chơi khác",
+        State.PVP.Enabled, function(v)
+            State.PVP.Enabled = v
+            if not v then clearTargetIndicator() end
+        end)
+    makeBigBtn(simplePage, "🛡️", "Không va chạm", "Đi xuyên vật thể",
+        State.Noclip, function(v) State.Noclip = v end)
+    makeBigBtn(simplePage, "🍎", "Tự nhặt trái", "Tự động nhặt trái rơi trên map",
+        State.AutoCollectFruit, function(v) State.AutoCollectFruit = v end)
+    makeBigBtn(simplePage, "📈", "Auto Level 3000", "Tự nhận quest và farm lên 3000",
+        State.AutoLevel3000, function(v)
+            State.AutoLevel3000 = v
+            if v then State.AutoFarm = true end
+        end)
+
+    local allOn = false
+    masterBtn.MouseButton1Click:Connect(function()
+        allOn = not allOn
+        State.AutoFarm = allOn
+        State.AutoNearbyFarm = allOn
+        State.BossFarm.Enabled = allOn
+        State.PVP.Enabled = allOn
+        State.Noclip = allOn
+        State.Speed = allOn and 60 or 16
+        applySpeedJump()
+        if not allOn then clearTargetIndicator() end
+        masterBtn.Text = allOn and "🛑 TẮT TẤT CẢ" or "🚀 BẬT TẤT CẢ"
+        masterBtn.BackgroundColor3 = allOn and Color3.fromRGB(200, 60, 60) or Color3.fromRGB(245, 175, 45)
+        for _, child in ipairs(simplePage:GetChildren()) do
+            if child:IsA("TextButton") and child ~= masterBtn then
+                child.BackgroundColor3 = allOn and Color3.fromRGB(52, 211, 153) or Color3.fromRGB(40, 44, 58)
+                local sl = child:FindFirstChild("StateLabel")
+                if sl then
+                    sl.Text = allOn and "BẬT" or "TẮT"
+                    sl.TextColor3 = allOn and Color3.fromRGB(52, 211, 153) or Color3.fromRGB(200, 200, 200)
+                end
+            end
+        end
+    end)
+
+    -- NÂNG CAO
+    local function addHeader(text)
+        local h = Instance.new("TextLabel")
+        h.Size = UDim2.new(1, 0, 0, 26)
+        h.BackgroundTransparency = 1
+        h.Text = text
+        h.TextColor3 = Color3.fromRGB(245, 175, 45)
+        h.Font = Enum.Font.GothamBold
+        h.TextSize = 13
+        h.TextXAlignment = Enum.TextXAlignment.Left
+        h.Parent = advPage
+    end
+
+    addHeader("👹 BOSS FARM")
+    makeSmallToggle(advPage, "Bật Boss Farm", State.BossFarm.Enabled, function(v)
+        State.BossFarm.Enabled = v
+    end)
+    makeSmallToggle(advPage, "Tự động bắn skill khi đánh boss",
+        State.BossFarm.AutoSkills, function(v) State.BossFarm.AutoSkills = v end)
+
+    local bossOpt = Instance.new("Frame")
+    bossOpt.Size = UDim2.new(1, 0, 0, 32)
+    bossOpt.BackgroundTransparency = 1
+    bossOpt.Parent = advPage
+    local bossLbl = Instance.new("TextLabel", bossOpt)
+    bossLbl.Size = UDim2.new(0, 100, 1, 0)
+    bossLbl.BackgroundTransparency = 1
+    bossLbl.Text = "Chọn boss:"
+    bossLbl.TextColor3 = Color3.fromRGB(200, 200, 200)
+    bossLbl.Font = Enum.Font.Gotham
+    bossLbl.TextSize = 12
+    bossLbl.TextXAlignment = Enum.TextXAlignment.Left
+    local bossBtn = Instance.new("TextButton", bossOpt)
+    bossBtn.Size = UDim2.new(0, 200, 1, -4)
+    bossBtn.Position = UDim2.new(0, 105, 0, 2)
+    bossBtn.BackgroundColor3 = Color3.fromRGB(45, 50, 65)
+    bossBtn.BorderSizePixel = 0
+    bossBtn.Text = BOSS_CONFIG[State.BossFarm.Target].display
+    bossBtn.TextColor3 = Color3.white
+    bossBtn.Font = Enum.Font.Gotham
+    bossBtn.TextSize = 12
+    Instance.new("UICorner", bossBtn).CornerRadius = UDim.new(0, 6)
+    local bossKeys = { "Katakuri", "Xuong" }
+    local bossIdx = 1
+    bossBtn.MouseButton1Click:Connect(function()
+        bossIdx = bossIdx % #bossKeys + 1
+        State.BossFarm.Target = bossKeys[bossIdx]
+        bossBtn.Text = BOSS_CONFIG[State.BossFarm.Target].display
+    end)
+
+    addHeader("🎯 AUTO FARM QUÁI GẦN")
+    makeSmallToggle(advPage, "Auto Farm quái gần (đa mục tiêu)",
+        State.AutoNearbyFarm, function(v) State.AutoNearbyFarm = v end)
+
+    local radFrame = Instance.new("Frame", advPage)
+    radFrame.Size = UDim2.new(1, 0, 0, 32); radFrame.BackgroundTransparency = 1
+    local radLbl = Instance.new("TextLabel", radFrame)
+    radLbl.Size = UDim2.new(0, 100, 1, 0); radLbl.Text = "Bán kính:"
+    radLbl.BackgroundTransparency = 1; radLbl.TextColor3 = Color3.fromRGB(200, 200, 200)
+    radLbl.Font = Enum.Font.Gotham; radLbl.TextSize = 12
+    radLbl.TextXAlignment = Enum.TextXAlignment.Left
+    local radBox = Instance.new("TextBox", radFrame)
+    radBox.Size = UDim2.new(0, 80, 1, -4); radBox.Position = UDim2.new(0, 105, 0, 2)
+    radBox.BackgroundColor3 = Color3.fromRGB(45, 50, 65); radBox.BorderSizePixel = 0
+    radBox.Text = tostring(State.NearbyRadius); radBox.TextColor3 = Color3.white
+    radBox.Font = Enum.Font.Gotham; radBox.TextSize = 12
+    Instance.new("UICorner", radBox).CornerRadius = UDim.new(0, 6)
+    radBox.FocusLost:Connect(function()
+        State.NearbyRadius = tonumber(radBox.Text) or 250
+    end)
+
+    addHeader("⚔️ PVP AIMBOT")
+    makeSmallToggle(advPage, "Bật PVP Aimbot", State.PVP.Enabled, function(v)
+        State.PVP.Enabled = v
+        if not v then clearTargetIndicator() end
+    end)
+    makeSmallToggle(advPage, "Tự động bắn skill", State.PVP.AutoSkills,
+        function(v) State.PVP.AutoSkills = v end)
+    makeSmallToggle(advPage, "Khoá camera", State.PVP.SnapCamera,
+        function(v) State.PVP.SnapCamera = v end)
+    makeSmallToggle(advPage, "Teleport sát đối thủ", State.PVP.SnapToTarget,
+        function(v) State.PVP.SnapToTarget = v end)
+    makeSmallToggle(advPage, "Kiểm tra đồng đội", State.PVP.TeamCheck,
+        function(v) State.PVP.TeamCheck = v end)
+
+    local modeOpt = Instance.new("Frame")
+    modeOpt.Size = UDim2.new(1, 0, 0, 32); modeOpt.BackgroundTransparency = 1
+    modeOpt.Parent = advPage
+    local modeLbl = Instance.new("TextLabel", modeOpt)
+    modeLbl.Size = UDim2.new(0, 100, 1, 0); modeLbl.BackgroundTransparency = 1
+    modeLbl.Text = "Mục tiêu:"; modeLbl.TextColor3 = Color3.fromRGB(200, 200, 200)
+    modeLbl.Font = Enum.Font.Gotham; modeLbl.TextSize = 12
+    modeLbl.TextXAlignment = Enum.TextXAlignment.Left
+    local modeBtn = Instance.new("TextButton", modeOpt)
+    modeBtn.Size = UDim2.new(0, 140, 1, -4); modeBtn.Position = UDim2.new(0, 105, 0, 2)
+    modeBtn.BackgroundColor3 = Color3.fromRGB(45, 50, 65); modeBtn.BorderSizePixel = 0
+    modeBtn.Text = State.PVP.TargetMode; modeBtn.TextColor3 = Color3.white
+    modeBtn.Font = Enum.Font.Gotham; modeBtn.TextSize = 12
+    Instance.new("UICorner", modeBtn).CornerRadius = UDim.new(0, 6)
+    local modes = { "Nearest", "LowestHP", "Mouse" }
+    local modeIdx = 1
+    modeBtn.MouseButton1Click:Connect(function()
+        modeIdx = modeIdx % #modes + 1
+        State.PVP.TargetMode = modes[modeIdx]
+        modeBtn.Text = State.PVP.TargetMode
+    end)
+
+    addHeader("🌾 AUTO FARM (NPC)")
+    makeSmallToggle(advPage, "Auto Farm", State.AutoFarm, function(v) State.AutoFarm = v end)
+    makeSmallToggle(advPage, "Auto Attack", State.AutoAttack, function(v) State.AutoAttack = v end)
+    makeSmallToggle(advPage, "Auto Skills (NPC)", State.AutoSkills, function(v) State.AutoSkills = v end)
+    makeSmallToggle(advPage, "ESP", State.ESP, function(v) toggleESP(v) end)
+
+    addHeader("🍎 TRÁI CÂY")
+    makeSmallToggle(advPage, "Tự động nhặt trái", State.AutoCollectFruit,
+        function(v) State.AutoCollectFruit = v end)
+    makeSmallToggle(advPage, "Mua trái ngẫu nhiên", State.AutoBuyRandomFruit,
+        function(v) State.AutoBuyRandomFruit = v end)
+    makeSmallToggle(advPage, "Fruit ESP", State.FruitESP,
+        function(v) toggleFruitESP(v) end)
+
+    addHeader("🧬 TỰ ĐỘNG NÂNG CẤP TỘC (RACE)")
+    makeSmallToggle(advPage, "Tự động lấy Race V2 (Alchemist)",
+        false, function(v)
+            if v then State.AutoRaceV2 = true else State.AutoRaceV2 = false end
+        end)
+    makeSmallToggle(advPage, "Tự động lấy Race V3 (Arowe)",
+        false, function(v)
+            if v then State.AutoRaceV3 = true else State.AutoRaceV3 = false end
+        end)
+    makeSmallToggle(advPage, "Hỗ trợ Race V4 (Teleport Temple of Time)",
+        false, function(v)
+            if v then State.AutoRaceV4 = true else State.AutoRaceV4 = false end
+        end)
+
+    local raceInfo = Instance.new("TextLabel", advPage)
+    raceInfo.Size = UDim2.new(1, 0, 0, 30)
+    raceInfo.BackgroundTransparency = 1
+    raceInfo.Text = string.format("Tộc hiện tại: %s  •  %s",
+        Race.getCurrentRace(), Race.getRaceVersion())
+    raceInfo.TextColor3 = Color3.fromRGB(200, 200, 200)
+    raceInfo.Font = Enum.Font.Gotham
+    raceInfo.TextSize = 12
+    raceInfo.TextXAlignment = Enum.TextXAlignment.Left
+
+    addHeader("📈 AUTO LEVEL 3000")
+    makeSmallToggle(advPage, "Auto Level 3000 (quest + farm)", State.AutoLevel3000,
+        function(v)
+            State.AutoLevel3000 = v
+            if v then State.AutoFarm = true end
+        end)
+
+    addHeader("👤 NGƯỜI CHƠI")
+    makeSmallToggle(advPage, "Không va chạm (Noclip)", State.Noclip,
+        function(v) State.Noclip = v end)
+
+    local spFrame = Instance.new("Frame", advPage)
+    spFrame.Size = UDim2.new(1, 0, 0, 32); spFrame.BackgroundTransparency = 1
+    local spLbl = Instance.new("TextLabel", spFrame)
+    spLbl.Size = UDim2.new(0, 80, 1, 0); spLbl.Text = "Tốc độ:"
+    spLbl.BackgroundTransparency = 1; spLbl.TextColor3 = Color3.fromRGB(200, 200, 200)
+    spLbl.Font = Enum.Font.Gotham; spLbl.TextSize = 12
+    spLbl.TextXAlignment = Enum.TextXAlignment.Left
+    local spBox = Instance.new("TextBox", spFrame)
+    spBox.Size = UDim2.new(0, 80, 1, -4); spBox.Position = UDim2.new(0, 90, 0, 2)
+    spBox.BackgroundColor3 = Color3.fromRGB(45, 50, 65); spBox.BorderSizePixel = 0
+    spBox.Text = tostring(State.Speed); spBox.TextColor3 = Color3.white
+    spBox.Font = Enum.Font.Gotham; spBox.TextSize = 12
+    Instance.new("UICorner", spBox).CornerRadius = UDim.new(0, 6)
+    spBox.FocusLost:Connect(function()
+        State.Speed = tonumber(spBox.Text) or 16
+        applySpeedJump()
+    end)
+
+    addHeader("🌍 TIỆN ÍCH")
+    makeSmallToggle(advPage, "Màn hình đen (AFK)", State.BlackScreen,
+        function(v) toggleBlackScreen(v) end)
+    makeSmallToggle(advPage, "Tự động vào lại", State.AutoRejoin, function(v)
+        State.AutoRejoin = v
+        if v then setupAutoRejoin() end
+    end)
+
+    local tpFrame = Instance.new("Frame", advPage)
+    tpFrame.Size = UDim2.new(1, 0, 0, 32); tpFrame.BackgroundTransparency = 1
+    local tpX = Instance.new("TextBox", tpFrame)
+    tpX.Size = UDim2.new(0, 55, 1, -4); tpX.PlaceholderText = "X"
+    tpX.BackgroundColor3 = Color3.fromRGB(45, 50, 65); tpX.BorderSizePixel = 0
+    tpX.TextColor3 = Color3.white; tpX.Font = Enum.Font.Gotham; tpX.TextSize = 12
+    Instance.new("UICorner", tpX).CornerRadius = UDim.new(0, 6)
+    local tpY = Instance.new("TextBox", tpFrame)
+    tpY.Size = UDim2.new(0, 55, 1, -4); tpY.Position = UDim2.new(0, 60, 0, 0)
+    tpY.PlaceholderText = "Y"; tpY.BackgroundColor3 = Color3.fromRGB(45, 50, 65)
+    tpY.BorderSizePixel = 0; tpY.TextColor3 = Color3.white
+    tpY.Font = Enum.Font.Gotham; tpY.TextSize = 12
+    Instance.new("UICorner", tpY).CornerRadius = UDim.new(0, 6)
+    local tpZ = Instance.new("TextBox", tpFrame)
+    tpZ.Size = UDim2.new(0, 55, 1, -4); tpZ.Position = UDim2.new(0, 120, 0, 0)
+    tpZ.PlaceholderText = "Z"; tpZ.BackgroundColor3 = Color3.fromRGB(45, 50, 65)
+    tpZ.BorderSizePixel = 0; tpZ.TextColor3 = Color3.white
+    tpZ.Font = Enum.Font.Gotham; tpZ.TextSize = 12
+    Instance.new("UICorner", tpZ).CornerRadius = UDim.new(0, 6)
+    local tpBtn = Instance.new("TextButton", tpFrame)
+    tpBtn.Size = UDim2.new(0, 100, 1, -4); tpBtn.Position = UDim2.new(0, 180, 0, 0)
+    tpBtn.BackgroundColor3 = Color3.fromRGB(245, 175, 45); tpBtn.BorderSizePixel = 0
+    tpBtn.Text = "Dịch chuyển"; tpBtn.TextColor3 = Color3.fromRGB(24, 26, 36)
+    tpBtn.Font = Enum.Font.GothamBold; tpBtn.TextSize = 12
+    Instance.new("UICorner", tpBtn).CornerRadius = UDim.new(0, 6)
+    tpBtn.MouseButton1Click:Connect(function()
+        local x, y, z = tonumber(tpX.Text), tonumber(tpY.Text), tonumber(tpZ.Text)
+        if x and y and z then teleportTo(x, y, z) end
+    end)
+
+    local function setAdvanced(on)
+        State._advanced = on
+        simplePage.Visible = not on
+        advPage.Visible = on
+        simpleBtn.BackgroundColor3 = on and Color3.fromRGB(45, 50, 65) or Color3.fromRGB(52, 211, 153)
+        simpleBtn.TextColor3 = on and Color3.fromRGB(220, 220, 220) or Color3.fromRGB(24, 26, 36)
+        advBtn.BackgroundColor3 = on and Color3.fromRGB(52, 211, 153) or Color3.fromRGB(45, 50, 65)
+        advBtn.TextColor3 = on and Color3.fromRGB(24, 26, 36) or Color3.fromRGB(220, 220, 220)
+    end
+    simpleBtn.MouseButton1Click:Connect(function() setAdvanced(false) end)
+    advBtn.MouseButton1Click:Connect(function() setAdvanced(true) end)
+
+    local dragging, dragStart, startPos = false, nil, nil
+    titleBar.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = true; dragStart = input.Position; startPos = main.Position
+            input.Changed:Connect(function()
+                if input.UserInputState == Enum.UserInputState.End then dragging = false end
+            end)
+        end
+    end)
+    UserInput.InputChanged:Connect(function(input)
+        if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement
+        or input.UserInputType == Enum.UserInputType.Touch) then
+            local delta = input.Position - dragStart
+            main.Position = UDim2.new(
+                startPos.X.Scale, startPos.X.Offset + delta.X,
+                startPos.Y.Scale, startPos.Y.Offset + delta.Y
+            )
+        end
+    end)
+end
+
+buildUI()
+print(("[%s] v10 đã load — sẵn sàng."):format(NAME))
